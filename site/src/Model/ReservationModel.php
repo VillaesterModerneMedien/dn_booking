@@ -108,9 +108,9 @@ class ReservationModel extends AdminReservationModel
 	 *
 	 * @since   1.0.0
 	 */
-	public function getReservations(): array
-	{
-		$query = $this->db->getQuery(true);
+    public function getReservations(): array
+    {
+        $query = $this->db->getQuery(true);
 
 		$query->select('*')
 			->from($this->db->quoteName('#__dnbooking_reservations'))
@@ -122,10 +122,10 @@ class ReservationModel extends AdminReservationModel
 				. $this->db->quote(4) . ')'
 			);
 
-		$this->db->setQuery($query);
+        $this->db->setQuery($query);
 
-		return $this->db->loadAssocList();
-	}
+        return $this->db->loadAssocList();
+    }
 
 	public function getOpeningHours($date): array
 	{
