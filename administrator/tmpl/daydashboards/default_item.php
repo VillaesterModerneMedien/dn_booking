@@ -16,6 +16,8 @@ use Joomla\Utilities\ArrayHelper;
 \defined('_JEXEC') or die;
 
 $item = (array) $this->item;
+$item = DnbookingHelper::pricedReservation($item);
+$pricing = $item['_price'];
 $customer = $item['customer'];
 $id = $item['id'];
 $params = ComponentHelper::getParams('com_dnbooking');
@@ -29,23 +31,10 @@ $id = $prefix . '-' . $reservationYear . '-' .$item['id'];
 foreach (json_decode($item['additional_info']) as $key => $value) {
 	$item[$key] = $value;
 }
+$packagepriceTotal = $pricing['package_total'];
+$admissionpriceTotal = $pricing['admission_total'];
 
-$packageprice = $params->get('packagepriceregular');
-if($item['holiday']) {
-	$packageprice = $params->get('packagepricecustom');
-}
-$packagepriceTotal = $packageprice * (int) $item['visitorsPackage'];
-
-$admissionprice = $params->get('admissionpriceregular');
-if($item['holiday']) {
-	$packageprice = $params->get('admissionpricecustom');
-}
-$admissionpriceTotal = $admissionprice * (int) $item['visitors'];
-
-
-$extraTotal = array_key_exists('extras_price_total', $item) ? $item['extras_price_total'] : 0;
-
-$totalPrice = DnbookingHelper::calcPrice($item['additional_info'], $item['room'], $extraTotal, $item['holiday']);
+$totalPrice = $pricing['total'];
 $discountValue = $item['discount'];
 $discountPrice = $totalPrice - $discountValue;
 
@@ -148,7 +137,7 @@ $discountPrice = $totalPrice - $discountValue;
                         <tr>
                             <td>1 x</td>
                             <td><?= $value['title'] ?></td>
-                            <td class="alignRight"><?= number_format((float) $value['priceregular'], 2, ",", ".") ?> €</td>
+                            <td class="alignRight"><?= number_format((float) $pricing['room_total'], 2, ",", ".") ?> €</td>
                         </tr>
                     </table>
                 <?php elseif ($key == 'extras'): ?>

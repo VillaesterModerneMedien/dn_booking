@@ -14,6 +14,7 @@ namespace DnbookingNamespace\Component\Dnbooking\Administrator\Table;
 use DnbookingNamespace\Component\Dnbooking\Administrator\Extension\ReservationSoldTrait;
 use DnbookingNamespace\Component\Dnbooking\Administrator\Helper\DnbookingHelper;
 use Joomla\CMS\Component\ComponentHelper;
+use DnbookingNamespace\Component\Dnbooking\Administrator\Helper\PricingHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Application\ApplicationHelper;
 use Joomla\CMS\HTML\HTMLHelper;
@@ -141,7 +142,30 @@ class ReservationTable extends Table implements VersionableTableInterface, Tagga
 
 		$this->reservation_date = Factory::getDate($this->reservation_date, 'UTC')->toSql();
 
-		$reservation_price = $this->_calcPrice();
+        // Never trust a snapshot submitted by a browser. Read it from the stored record.
+        $this->additional_info = PricingHelper::infos($this->additional_info);
+        unset($this->additional_info['_pricing']);
+        $previous = null;
+        if ($this->id) {
+            $previous = new self($db);
+            $previous->load($this->id);
+        }
+        $snapshot = $previous ? PricingHelper::snapshot($previous->getProperties()) : null;
+        $unchanged = $previous && PricingHelper::fingerprint($previous->getProperties()) === PricingHelper::fingerprint($this->getProperties());
+        if ($unchanged) {
+            if ($snapshot) {
+                $this->additional_info['_pricing'] = $snapshot;
+            }
+            // Legacy bookings have no recoverable historic unit prices. Keep their stored total.
+            $reservation_price = $snapshot ? $snapshot['total'] : (float) $previous->reservation_price;
+        } else {
+            try {
+                $reservation_price = $this->_calcPrice();
+            } catch (\RuntimeException $e) {
+                $this->setError($e->getMessage());
+                return false;
+            }
+        }
 
 		$this->reservation_price = $reservation_price;
 
@@ -185,24 +209,36 @@ class ReservationTable extends Table implements VersionableTableInterface, Tagga
 	protected function _calcPrice()
 	{
 
-		$extrasIds = ArrayHelper::getColumn($this->extras_ids, 'extra_id');
-		$extrasCount = ArrayHelper::getColumn($this->extras_ids, 'extra_count');
-
-		$factory   = Factory::getApplication()->bootComponent('com_dnbooking')->getMVCFactory();
-		$roomModel = $factory->createModel('Room', 'Administrator');
-		$roomParams     = $roomModel->getItem($this->room_id);
-		$roomParams     = ArrayHelper::fromObject($roomParams);
-		$extrasModel = $factory->createModel('Extras', 'Administrator');
-		$extrasParams     =  $extrasModel->getItems($extrasIds);
-
-		$extrasTotal = 0;
-
-		foreach ($extrasParams as $key => $extra) {
-			$extraInfos[$extra->id]['price'] = $extra->price;
-			$extrasTotal += $extra->price * $extrasCount[$key];
-		}
-
-		$totalCosts = DnbookingHelper::calcPrice($this->additional_info, $roomParams, $extrasTotal, $this->holiday);
+        $factory = Factory::getApplication()->bootComponent('com_dnbooking')->getMVCFactory();
+        $roomModel = $factory->createModel('Room', 'Administrator');
+        $room = ArrayHelper::fromObject($roomModel->getItem($this->room_id));
+        $extraModel = $factory->createModel('Extra', 'Administrator');
+        $extras = [];
+        $extrasTotal = 0;
+        foreach ($this->extras_ids as $extra) {
+            if ((int) $extra['extra_count'] <= 0) {
+                continue;
+            }
+            $record = $extraModel->getItem((int) $extra['extra_id']);
+            if (!$record || !$record->id) {
+                continue;
+            }
+            $unit = round((float) $record->price, 2);
+            $amount = (int) $extra['extra_count'];
+            $lineTotal = round($unit * $amount, 2);
+            $extras[] = ['name' => $record->title, 'amount' => $amount,
+                'price_single' => $unit, 'price_total' => $lineTotal];
+            $extrasTotal += $lineTotal;
+        }
+        try {
+            $pricing = PricingHelper::calculate($this->additional_info, $room, $extrasTotal,
+                $this->holiday, ComponentHelper::getParams('com_dnbooking'));
+        } catch (\InvalidArgumentException $e) {
+            throw new \RuntimeException(Text::_($e->getMessage()), 0, $e);
+        }
+        $pricing['extras'] = $extras;
+        $this->additional_info['_pricing'] = $pricing;
+        $totalCosts = $pricing['total'];
 
 		return $totalCosts;
 	}

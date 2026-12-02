@@ -12,14 +12,6 @@ use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\Utilities\ArrayHelper;
-use function YOOtheme\app;
-use YOOtheme\Config;
-use YOOtheme\View;
-
-use Joomla\Input\Input;
-
-list($config, $view, $input) = app(Config::class, View::class, Input::class);
-
 $data = $displayData;
 
 /**
@@ -30,23 +22,16 @@ foreach ($data['additional_info'] as $key => $value) {
     $data[$key] = $value;
 }
 
-$params = $displayData['params'];
-$packageprice = $params['packagepriceregular'];
-if($data['isHolidayOrWeekend']) {
-    $packageprice = $params['packagepricecustom'];
-}
-$packagepriceTotal = $packageprice * (int) $data['visitorsPackage'];
-
-$admissionprice = $params['admissionpriceregular'];
-if($data['isHolidayOrWeekend']) {
-	$packageprice = $params['admissionpricecustom'];
-}
-$admissionpriceTotal = $admissionprice * (int) $data['visitors'];
 $room = ArrayHelper::fromObject($data['room_id']);
-
-$roomprice = $data['isHolidayOrWeekend'] ? $room['pricecustom'] : $room['priceregular'];
-
-$total = DnbookingHelper::calcPrice($data['additional_info'], $room, $data['extras_price_total'], $data['isHolidayOrWeekend']);
+// Preview always uses current settings, never posted price metadata.
+$pricing = DnbookingHelper::reservationPricing([
+    'additional_info' => $data['additional_info'], 'room' => $room,
+    'extras_price_total' => $data['extras_price_total'], 'holiday' => $data['isHolidayOrWeekend'],
+]);
+$packagepriceTotal = $pricing['package_total'];
+$admissionpriceTotal = $pricing['admission_total'];
+$roomprice = $pricing['room_total'];
+$total = $pricing['total'];
 $reservationDate = HTMLHelper::_('date', $data['reservation_date'], 'd. F Y - H:i');
 
 $params = ComponentHelper::getParams('com_dnbooking');

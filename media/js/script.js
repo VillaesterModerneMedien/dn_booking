@@ -92,9 +92,11 @@
     }
 
     function filterSpecial(blockedRooms) {
+        // Only reservations block adjoining room parts; capacity/closure filters do not.
+        blockedRooms = Array.isArray(blockedRooms) ? blockedRooms.map(Number) : [];
         let roomSets = [
             {
-                fullRoom: 13,    
+                fullRoom: 13,
                 partRooms: [7, 14]
             }
         ];
@@ -251,10 +253,9 @@
             if (this.status === 200) {
                 let blocked = JSON.parse(this.responseText);
                 let rooms = document.querySelectorAll('.roomList .room');
-                    if(blocked.rooms !== undefined) {
-                        let blockedRooms = blocked.roomsReserved;
-                        blocked.rooms = blocked.rooms.concat(filterSpecial(blockedRooms)); //Spezialfilter für geteilte Räume->siehe externe JS-Datei
-                    }
+                    const blockedRooms = Array.isArray(blocked.rooms) ? blocked.rooms.map(Number) : [];
+                    const reservedRooms = Array.isArray(blocked.roomsReserved) ? blocked.roomsReserved : [];
+                    blocked.rooms = blockedRooms.concat(filterSpecial(reservedRooms));
                     rooms.forEach(function(room) {
                         let roomid = parseInt(room.getAttribute('data-room-id'));
                         if (blocked.rooms.includes(roomid)) {
@@ -671,42 +672,9 @@
         setCustomExtras(extras);
     });
 
-    function filterSpecial$1(blockedRooms) {
-        let roomSets = [
-            {
-                fullRoom: 13,    
-                partRooms: [7, 14]
-            }
-        ];
-
-        let result = [];
-
-        console.log("blockedrooms", blockedRooms);
-        roomSets.forEach(set => {
-            if (blockedRooms.some(room => set.partRooms.includes(room))) {
-                result.push(set.fullRoom);
-            }
-            if (blockedRooms.includes(set.fullRoom)) {
-                result = result.concat(set.partRooms);
-            }
-        });
-        return result;
-    }
-
-    function doubleDeko$1(roomID){
-        let checkedItem = document.querySelector('.deko.checked');
-        if(checkedItem){
-            let input = checkedItem.querySelector('input[type="number"]');
-            if(roomID === '13'){
-                input.value=2;
-            }
-        }
-
-    }
-
     exports.checkTimeslot = checkTimeslot;
-    exports.doubleDeko = doubleDeko$1;
-    exports.filterSpecial = filterSpecial$1;
+    exports.doubleDeko = doubleDeko;
+    exports.filterSpecial = filterSpecial;
     exports.getAvailableTimeslot = getAvailableTimeslot;
     exports.parseDateString = parseDateString;
     exports.removeOptions = removeOptions;

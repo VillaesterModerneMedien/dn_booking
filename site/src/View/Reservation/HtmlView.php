@@ -99,7 +99,7 @@ class HtmlView extends BaseHtmlView
 
 		// Setze das Mindestdatum im Formular
 		$this->form->setFieldAttribute('reservation_date', 'min', $minDate);
-
+        $this->getDocument()->setMetaData('robots', 'noindex, nofollow');
 		parent::display($tpl);
 	}
 

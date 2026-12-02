@@ -41,8 +41,6 @@ Factory::getApplication()->getDocument()->addScriptOptions('com_dnbooking.fronte
 
 $dateformat = 'Y-m-d';
 $params = ComponentHelper::getParams('com_dnbooking');
-$priceRegular = $params->get('packagepriceregular');
-$priceCustom = $params->get('packagepricecustom');
 $reservationToken = UserHelper::genRandomPassword(32);
 $this->form->setValue('reservation_token', null, $reservationToken);
 ?>

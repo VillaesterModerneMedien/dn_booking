@@ -128,6 +128,25 @@
             label="COM_DNBOOKING_CONFIG_PRICESETTINGS_LABEL"
             addfieldprefix="DnbookingNamespace\Component\Dnbooking\Administrator\Field\"
     >
+        <field name="packagepricingmode" type="list" default="daily"
+               label="COM_DNBOOKING_PRICING_MODE_LABEL" description="COM_DNBOOKING_PRICING_MODE_DESC"
+               validate="options">
+            <option value="daily">COM_DNBOOKING_PRICING_MODE_DAILY</option>
+            <option value="tiered">COM_DNBOOKING_PRICING_MODE_TIERED</option>
+        </field>
+        <field name="packagepricetiers" type="subform" multiple="true"
+               layout="joomla.form.field.subform.repeatable-table" buttons="add,remove,move"
+               label="COM_DNBOOKING_PRICING_TIERS_LABEL" description="COM_DNBOOKING_PRICING_TIERS_DESC"
+               showon="packagepricingmode:tiered" validate="Pricingtiers"
+               addruleprefix="DnbookingNamespace\Component\Dnbooking\Administrator\Rule"
+               message="COM_DNBOOKING_PRICING_TIERS_INVALID">
+            <form>
+                <field name="persons" type="number" min="1" step="1" required="true"
+                       label="COM_DNBOOKING_PRICING_PERSONS_LABEL" />
+                <field name="price" type="text" inputmode="decimal" required="true"
+                       label="COM_DNBOOKING_PRICING_PRICE_LABEL" />
+            </form>
+        </field>
         <field
                 name="admissionpriceregular"
                 type="text"
@@ -146,6 +165,7 @@
         />
         <field
                 name="packagepriceregular"
+                showon="packagepricingmode:daily"
                 type="text"
                 label="COM_DNBOOKING_CONFIG_PRICESETTINGS_PACKAGEPRICEREGULAR_LABEL"
                 description="COM_DNBOOKING_CONFIG_PRICESETTINGS_PACKAGEPRICEREGULAR_DESC"
@@ -154,6 +174,7 @@
         />
         <field
                 name="packagepricecustom"
+                showon="packagepricingmode:daily"
                 type="text"
                 label="COM_DNBOOKING_CONFIG_PRICESETTINGS_PACKAGEPRICECUSTOM_LABEL"
                 description="COM_DNBOOKING_CONFIG_PRICESETTINGS_PACKAGEPRICECUSTOM_DESC"

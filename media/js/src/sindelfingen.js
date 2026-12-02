@@ -1,7 +1,9 @@
 export function filterSpecial(blockedRooms) {
+    // Only reservations block adjoining room parts; capacity/closure filters do not.
+    blockedRooms = Array.isArray(blockedRooms) ? blockedRooms.map(Number) : [];
     let roomSets = [
         {
-            fullRoom: 13,    
+            fullRoom: 13,
             partRooms: [7, 14]
         }
     ];
