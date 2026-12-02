@@ -20,9 +20,6 @@
     $params = ComponentHelper::getParams('com_dnbooking');
 
     $reservationDate = HTMLHelper::_('date', $items[0]['reservation_date'], Text::_('DATE_FORMAT_LC4'));
-    $holiday = $items[0]['holiday'];
-    $packageprice = $params->get('packagepriceregular');
-    $admissionprice = $params->get('admissionpriceregular');
 
     usort($items, function ($a, $b) {
         return $a['room']['ordering'] <=> $b['room']['ordering'];
@@ -38,10 +35,6 @@
     }
     $rows = array_chunk($gridItems, 7);
     $rowsHeight = 277 / count($rows);
-    if($holiday) {
-        $packageprice = $params->get('packagepricecustom');
-        $packageprice = $params->get('admissionpricecustom');
-    }
     ?>
 
 <div class="daysheetGrid">

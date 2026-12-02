@@ -55,52 +55,36 @@ class DnbookingHelper
      */
     public static function calcPrice($infos, $roomParams, $extrasTotal, $isHolidayOrWeekend)
     {
-        if (!is_array($infos))
-        {
-            $infos = json_decode($infos, true);
+        return PricingHelper::calculate($infos, $roomParams, $extrasTotal, $isHolidayOrWeekend,
+            ComponentHelper::getParams('com_dnbooking'))['total'];
+    }
+
+    /** Resolve the same positions for backend, mail, booking preview and PDFs. */
+    public static function reservationPricing(array $item): array
+    {
+        $snapshot = PricingHelper::snapshot($item);
+        if ($snapshot) {
+            return $snapshot;
         }
-
-        $visitorsPackage = 0;
-        $visitorsAdmission = 0;
-
-        if($infos != [])
-        {
-            $visitorsPackage   = (int) $infos['visitorsPackage'];
-            $visitorsAdmission = (int) $infos['visitors'];
+        $pricing = PricingHelper::calculate(
+            $item['additional_info'] ?? [], $item['room'] ?? [], $item['extras_price_total'] ?? 0,
+            $item['holiday'] ?? 0, ComponentHelper::getParams('com_dnbooking'), !empty($item['id'])
+        );
+        // Never replace an agreed legacy total with today's tariffs when rendering documents.
+        if (!empty($item['id']) && isset($item['reservation_price']) && is_numeric($item['reservation_price'])) {
+            $pricing['total'] = round((float) $item['reservation_price'], 2);
         }
+        return $pricing;
+    }
 
-        $totalCosts = $extrasTotal;
-
-        $params = ComponentHelper::getParams('com_dnbooking');
-
-        if (!$isHolidayOrWeekend)
-        {
-            if($roomParams != [])
-            {
-                $totalCosts       += (float) $roomParams['priceregular'];
-            }
-
-            $packagePriceRegular = $params->get('packagepriceregular');
-            $totalCosts          += $packagePriceRegular * $visitorsPackage;
-
-            $admissionPriceRegular = $params->get('admissionpriceregular');
-            $totalCosts            += $admissionPriceRegular * $visitorsAdmission;
+    public static function pricedReservation(array $item): array
+    {
+        $item['_price'] = self::reservationPricing($item);
+        if (isset($item['_price']['extras'])) {
+            $item['extras'] = $item['_price']['extras'];
         }
-        else
-        {
-            if($roomParams != [])
-            {
-                $totalCosts       += (float) $roomParams['pricecustom'];
-            }
-
-            $packagePriceCustom = $params->get('packagepricecustom');
-            $totalCosts         += $packagePriceCustom * $visitorsPackage;
-
-            $admissionPriceCustom = $params->get('admissionpricecustom');
-            $totalCosts           += $admissionPriceCustom * $visitorsAdmission;
-        }
-
-        return $totalCosts;
+        $item['extras_price_total'] = $item['_price']['extras_total'];
+        return $item;
     }
 
     /**
@@ -249,7 +233,10 @@ class DnbookingHelper
             $item = ArrayHelper::fromObject($item);
         }
 
-        $item = array_merge($savedItem, $item);
+        // Stored financial data takes precedence over the original frontend submission.
+        $item = array_merge($item, $savedItem);
+        $item = self::pricedReservation($item);
+        $item['reservation_price'] = $item['_price']['total'];
 
         $componentParams = ComponentHelper::getParams('com_dnbooking');
 

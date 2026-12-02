@@ -11,6 +11,8 @@ $app = Factory::getApplication();
 $params = ComponentHelper::getParams('com_dnbooking');
 
 $item = $displayData;
+$item = DnbookingHelper::pricedReservation($item);
+$pricing = $item['_price'];
 $reservationDate = HTMLHelper::_('date', $item['reservation_date'], Text::_('DATE_FORMAT_LC4'));
 $reservationYear = HTMLHelper::_('date', $item['reservation_date'], 'Y');
 $reservationTime = HTMLHelper::_('date', $item['reservation_date'], 'H:i');
@@ -20,10 +22,7 @@ $id = $prefix . '-' . $reservationYear . '-' .$item['id'];
 
 $additionalInfos2FieldKeys = $params->get('additional_info_form2');
 
-$packageprice = $params->get('packagepriceregular');
-$admissionprice = $params->get('admissionpriceregular');
-
-$roomprice = $item['room']['priceregular'];
+$roomprice = $pricing['room_total'];
 
 if(!is_array($item['additional_info'])) {
 	$item['additional_info'] = json_decode($item['additional_info'], true);
@@ -37,16 +36,7 @@ foreach ($item['additional_info'] as $key => $value) {
 	$item[$key] = $value;
 }
 
-
-if($item['holiday']) {
-	$packageprice = $params->get('packagepricecustom');
-	$admissionprice = $params->get('admissionpricecustom');
-    $roomprice = $item['room']['pricecustom'];
-}
-$packagepriceTotal = $packageprice * (int) $item['visitorsPackage'];
-$admissionpriceTotal = $admissionprice * (int) $item['visitors'];
-
-$totalPrice = $item['reservation_price'];
+$totalPrice = $pricing['total'];
 $downpayment = $item['published'] === 4 ? $params->get('downpayment') : -1;
 
 $discountValue = $item['discount'];
@@ -159,8 +149,8 @@ $discountPrice = $totalPrice - $discountValue;
 				<?= Text::_('COM_DNBOOKING_MAIL_PERSONSCOUNT_TICKET')?>: <?= $item['visitors'] ?>
             </td>
             <td style="text-align:right;">
-                <?= $packageprice * $item['visitorsPackage']?> €<br/>
-                <?= $admissionprice * $item['visitors']?> €
+                <?= number_format($pricing['package_total'], 2, ',', '.') ?> €<br/>
+                <?= number_format($pricing['admission_total'], 2, ',', '.') ?> €
             </td>
         </tr>
         <tr>
@@ -171,7 +161,7 @@ $discountPrice = $totalPrice - $discountValue;
                 <?= isset($item['room']['title']) ? $item['room']['title'] : '' ?>
             </td>
             <td style="text-align:right;">
-                <?= isset($roomprice) ? $roomprice : '' ?> €
+                <?= number_format($roomprice, 2, ',', '.') ?> €
             </td>
         </tr>
         <?php if(array_key_exists('extras', $item) && !empty($item['extras'])) :?>
@@ -201,7 +191,7 @@ $discountPrice = $totalPrice - $discountValue;
             </td>
             <td style="text-align:right;">
                 <strong>
-                    <?= isset($item['reservation_price']) ? $item['reservation_price'] : '' ?> €
+                    <?= number_format($pricing['total'], 2, ',', '.') ?> €
                 </strong>
             </td>
         </tr>

@@ -11,29 +11,25 @@
 
     $app = Factory::getApplication();
     $item = ArrayHelper::fromObject($displayData);
+    $item = DnbookingHelper::pricedReservation($item);
+    $pricing = $item['_price'];
     $customer = $item['customer'];
     $id = $item['id'];
     $params = ComponentHelper::getParams('com_dnbooking');
     $prefix =$params->get('prefix');
-    $admissionprice = $params->get('admissionpriceregular');
-    $packageprice = $params->get('packagepriceregular');
+
     $createdHeadline = HTMLHelper::_('date', $item['reservation_date'], Text::_('DATE_FORMAT_LC5'));
 
     foreach (json_decode($item['additional_info']) as $key => $value) {
         $item[$key] = $value;
     }
 
-    if($item['holiday']) {
-        $packageprice = $params->get('packagepricecustom');
-        $admissionprice = $params->get('admissionpricecustom');
-    }
-
-    $packagepriceTotal = $packageprice * (int) $item['visitorsPackage'];
-    $admissionpriceTotal = $admissionprice * (int) $item['visitors'];
+    $packagepriceTotal = $pricing['package_total'];
+    $admissionpriceTotal = $pricing['admission_total'];
 
     $item['extras_price_total'] ?? ($item['extras_price_total'] = 0);
 
-    $totalPrice = DnbookingHelper::calcPrice($item['additional_info'], $item['room'], $item['extras_price_total'], $item['holiday']);
+    $totalPrice = $pricing['total'];
     $discountValue = $item['discount'];
     $discountPrice = $totalPrice - $discountValue;
 
@@ -130,11 +126,7 @@
                     <tr>
                         <td>1 x</td>
                         <td><?= $value['title'] ?></td>
-		                <?php if($item['holiday']): ?>
-			                <?php $roomPrice = $value['pricecustom']; ?>
-		                <?php else: ?>
-			                <?php $roomPrice = $value['priceregular']; ?>
-		                <?php endif; ?>
+		                <?php $roomPrice = $pricing['room_total']; ?>
                         <td class="alignRight"><?= number_format((float) $roomPrice, 2, ",", ".") ?> €</td>
                     </tr>
                 </table>

@@ -92,9 +92,11 @@
     }
 
     function filterSpecial(blockedRooms) {
+        // Only reservations block adjoining room parts; capacity/closure filters do not.
+        blockedRooms = Array.isArray(blockedRooms) ? blockedRooms.map(Number) : [];
         let roomSets = [
             {
-                fullRoom: 13,    
+                fullRoom: 13,
                 partRooms: [7, 14]
             }
         ];
@@ -220,6 +222,7 @@
      * State if chosen date and time is valid
      * @type {boolean}
      */
+
     let dateValid = false;
 
     /**
@@ -250,10 +253,9 @@
             if (this.status === 200) {
                 let blocked = JSON.parse(this.responseText);
                 let rooms = document.querySelectorAll('.roomList .room');
-                    if(blocked.rooms !== undefined) {
-                        let blockedRooms = blocked.roomsReserved;
-                        blocked.rooms = blocked.rooms.concat(filterSpecial(blockedRooms)); //Spezialfilter für geteilte Räume->siehe externe JS-Datei
-                    }
+                    const blockedRooms = Array.isArray(blocked.rooms) ? blocked.rooms.map(Number) : [];
+                    const reservedRooms = Array.isArray(blocked.roomsReserved) ? blocked.roomsReserved : [];
+                    blocked.rooms = blockedRooms.concat(filterSpecial(reservedRooms));
                     rooms.forEach(function(room) {
                         let roomid = parseInt(room.getAttribute('data-room-id'));
                         if (blocked.rooms.includes(roomid)) {
