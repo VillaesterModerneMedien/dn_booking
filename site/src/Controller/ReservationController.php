@@ -128,7 +128,7 @@ class ReservationController extends AdminReservationController
 
         $weeklyOpeningHourKeys = array_keys($weeklyOpeningHour);
 
-        $blockedRooms = [];
+        $blockedRooms = ['rooms' => [], 'roomsReserved' => [], 'roomsPersons' => [], 'roomsClosed' => []];
         $blockedDays = [];
 
         if($time){
@@ -213,32 +213,9 @@ class ReservationController extends AdminReservationController
         $app->close();
     }
 
-    protected function _checkPrice($date){
-        $model        = $this->getModel();
-        $openingHours = $model->getOpeningHours($date);
-        $customOpeningHour = isset($openingHours['opening_hours'][0]) ? $openingHours['opening_hours'][0] : false;
-        $regularOpeningHour = $openingHours['regular_opening_hours'];
-        $weeklyOpeningHour = $openingHours['weekly_opening_hours'];
-        $weekdayNumber = !empty($date) ? DnbookingHelper::getWeekdayNumber($date) : -1;
-        $weeklyOpeningHourKeys = array_keys($weeklyOpeningHour);
-
-        if ($customOpeningHour) {
-            $openingCount = count($regularOpeningHour);
-            $a = $customOpeningHour['opening_time'];
-            $b = $regularOpeningHour['regular_opening_hours' . $a];
-            $isHigherPrice = $b['higherPrice'];
-        }
-
-        $a =  $weeklyOpeningHour[$weeklyOpeningHourKeys[$weekdayNumber]];
-
-        if ($a && !$customOpeningHour) {
-            $b = json_decode($a, true);
-            $c = array_keys($b);
-            $openingTime = $b[$c[0]];
-            $d = $regularOpeningHour[$openingTime];
-            $isHigherPrice = $d['higherPrice'];
-        }
-        return (int) $isHigherPrice;
+    protected function _checkPrice($date)
+    {
+        return DnbookingHelper::checkPrice($date);
     }
 
     public function getOrderHTML(){

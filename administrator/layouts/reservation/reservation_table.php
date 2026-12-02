@@ -9,6 +9,8 @@ use Joomla\Utilities\ArrayHelper;
 
 $app = Factory::getApplication();
 $item = ArrayHelper::fromObject($displayData);
+$item = DnbookingHelper::pricedReservation($item);
+$pricing = $item['_price'];
 $params = ComponentHelper::getParams('com_dnbooking');
 $customer = 0;
 $room = [];
@@ -27,30 +29,17 @@ $id = $prefix . '-' . $reservationYear . '-' .$item['id'];
 $additionalInfos2FieldKeys = $params->get('additional_info_form2');
 $fieldCount = count((array)$additionalInfos2FieldKeys);
 $createdHeadline = HTMLHelper::_('date', $item['reservation_date'], Text::_('DATE_FORMAT_LC5'));
-$packageprice = $params->get('packagepriceregular');
-$admissionprice = $params->get('admissionpriceregular');
 
 if(!empty($item['additional_info'])) {
-    foreach (json_decode($item['additional_info']) as $key => $value) {
+    foreach (\DnbookingNamespace\Component\Dnbooking\Administrator\Helper\PricingHelper::infos($item['additional_info']) as $key => $value) {
         $item[$key] = $value;
     }
 }
 else{
     $item['additional_info'] = [];
 }
-
-if($item['holiday']) {
-	$packageprice = $params->get('packagepricecustom');
-	$admissionprice = $params->get('admissionpricecustom');
-}
-if(array_key_exists('visitorsPackage', $item))
-{
-    $packagepriceTotal = $packageprice * (int) $item['visitorsPackage'];
-}
-if(array_key_exists('visitors',$item))
-{
-	$admissionpriceTotal = $admissionprice * (int) $item['visitors'];
-}
+$packagepriceTotal = $pricing['package_total'];
+$admissionpriceTotal = $pricing['admission_total'];
 if (!array_key_exists('extras_price_total', $item)) {
 	$item['extras_price_total'] = 0;
 }
@@ -58,10 +47,9 @@ if (!array_key_exists('holiday', $item)) {
 	$item['holiday'] = 0;
 }
 
-$totalPrice = DnbookingHelper::calcPrice($item['additional_info'], $room, $item['extras_price_total'], $item['holiday']);
+$totalPrice = $pricing['total'];
 $discountValue = $item['discount'];
 $discountPrice = $totalPrice - $discountValue;
-
 
 ?>
 <div id="summary">
@@ -163,11 +151,7 @@ $discountPrice = $totalPrice - $discountValue;
                     <tr>
                         <td>1 x</td>
                         <td><?= $value['title'] ?></td>
-                        <?php if($item['holiday']): ?>
-                            <?php $roomPrice = $value['pricecustom']; ?>
-                        <?php else: ?>
-                            <?php $roomPrice = $value['priceregular']; ?>
-                        <?php endif; ?>
+                        <?php $roomPrice = $pricing['room_total']; ?>
                         <td class="alignRight"><?= number_format((float) $roomPrice, 2, ",", ".") ?> €</td>
                     </tr>
                 </table>

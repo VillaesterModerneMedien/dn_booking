@@ -84,7 +84,7 @@ trait ReservationSoldTrait
 								}
 
 								$alias = $extraItem->alias ?? ('extra_' . ($extraItem->id ?? $extra['extra_id']));
-								$price = isset($extraItem->price) ? (float)$extraItem->price : 0.0;
+								$price = isset($extraItem->price) ? round((float) $extraItem->price, 2) : 0.0;
 
 								$orderData['extras'][$alias] = [
 									'name'        => $extraItem->title ?? '',

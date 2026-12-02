@@ -8,7 +8,8 @@
 	{
       "name": "com_dnbooking.script",
       "type": "script",
-      "uri": "com_dnbooking/script.js"
+      "uri": "com_dnbooking/script.js",
+      "version": "20261202.2"
     },
 	{
       "name": "com_dnbooking.calendar",
