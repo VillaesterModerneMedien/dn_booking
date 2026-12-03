@@ -47,3 +47,9 @@ templates/administrator/atum/css/template.min.css.gz
 /node_modules/
 
 Archiv.zip
+
+# Local Python tooling
+__pycache__/
+
+# tools
+tools/
